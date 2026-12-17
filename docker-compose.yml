@@ -1,0 +1,132 @@
+name: nimbusdesk-hw3
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nimbusdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-nimbus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nimbus_dev_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_EXTERNAL_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nimbus} -d ${POSTGRES_DB:-nimbusdesk}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_EXTERNAL_PORT:-6333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && echo -e \"GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  phoenix:
+    image: arizephoenix/phoenix:version-8.19.0
+    restart: unless-stopped
+    environment:
+      PHOENIX_WORKING_DIR: /phoenix-data
+    ports:
+      - "127.0.0.1:${PHOENIX_EXTERNAL_PORT:-6006}:6006"
+      - "127.0.0.1:${PHOENIX_OTLP_GRPC_PORT:-4317}:4317"
+    volumes:
+      - phoenix_data:/phoenix-data
+    healthcheck:
+      test: ["CMD", "/usr/bin/python3.11", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/healthz')"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  domain-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["uvicorn", "nimbus_agent.domain_api.app:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus_dev_password}@postgres:5432/${POSTGRES_DB:-nimbusdesk}
+      TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice_aurora_dev}
+      TOKEN_ANTON: ${TOKEN_ANTON:-tok_anton_aurora_dev}
+      TOKEN_OLGA: ${TOKEN_OLGA:-tok_olga_aurora_op_dev}
+      TOKEN_BORIS: ${TOKEN_BORIS:-tok_boris_borealis_dev}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-tok_admin_internal_dev}
+      DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:${DOMAIN_API_EXTERNAL_PORT:-8001}:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  agent-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["uvicorn", "nimbus_agent.agent_app.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AGENT_CONFIG: ${AGENT_CONFIG:-baseline}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus_dev_password}@postgres:5432/${POSTGRES_DB:-nimbusdesk}
+      QDRANT_URL: http://qdrant:6333
+      DOMAIN_API_URL: http://domain-api:8001
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://phoenix:6006/v1/traces
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-nimbus-support-agent}
+      TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice_aurora_dev}
+      TOKEN_ANTON: ${TOKEN_ANTON:-tok_anton_aurora_dev}
+      TOKEN_OLGA: ${TOKEN_OLGA:-tok_olga_aurora_op_dev}
+      TOKEN_BORIS: ${TOKEN_BORIS:-tok_boris_borealis_dev}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-tok_admin_internal_dev}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai_compatible}
+      LLM_API_BASE: ${LLM_API_BASE:-https://foundation-models.api.cloud.ru/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-GigaChat/GigaChat-4-708B-A41}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local_fastembed}
+      EMBEDDING_LOCAL_MODEL: ${EMBEDDING_LOCAL_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-https://foundation-models.api.cloud.ru/v1}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_API_MODEL: ${EMBEDDING_API_MODEL:-BAAI/bge-m3}
+      FASTEMBED_CACHE_DIR: /app/.fastembed_cache
+      DATA_DIR: /app/data
+      CONFIGS_DIR: /app/configs
+    ports:
+      - "127.0.0.1:${AGENT_APP_EXTERNAL_PORT:-8000}:8000"
+    volumes:
+      - fastembed_cache:/app/.fastembed_cache
+      - ./configs:/app/configs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      phoenix:
+        condition: service_healthy
+      domain-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
+  qdrant_data:
+  phoenix_data:
+  fastembed_cache:

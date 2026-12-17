@@ -1,0 +1,28 @@
+{
+  "namespace": "probe-3f88a7cef8734ee296c65565031c17b6",
+  "manifest": {
+    "code_hash": "795f621cc07b5e241ac2f69b73efc930f4898ca12c7712b617ca51dd2a786b08",
+    "config_name": "baseline",
+    "config_version": "1.0.0-baseline",
+    "config_hash": "7be7cde792f45d8c",
+    "prompt_version": "v1",
+    "prompt_hash": "d8d572a69fb64031",
+    "tools_schema_version": "v1",
+    "index_version": "idx-v2-public",
+    "retrieval_mode": "dense",
+    "embedding_provider": "local_fastembed",
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "model_provider": "mock",
+    "model_id": "GigaChat/GigaChat-4-708B-A41",
+    "corpus_hash": "69820e08330a781f"
+  },
+  "stream": {
+    "text_fragments": 31,
+    "first_ms": 199,
+    "done_ms": 4767
+  },
+  "disconnect": "cancelled",
+  "aborted_messages": 0,
+  "messages_after_restart": 2,
+  "memory_after_restart": true
+}

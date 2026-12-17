@@ -1,0 +1,43 @@
+[project]
+name = "nimbus-agent"
+version = "0.1.0"
+description = "NimbusDesk LLM support agent with RAG, long-term memory, tools, streaming, tracing, and evaluation"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.6,<1.0.0",
+    "uvicorn[standard]>=0.34.0,<1.0.0",
+    "httpx>=0.28.1,<1.0.0",
+    "pydantic>=2.10.4,<3.0.0",
+    "pydantic-settings>=2.7.1,<3.0.0",
+    "pyyaml>=6.0.2,<7.0.0",
+    "psycopg[binary,pool]>=3.2.4,<4.0.0",
+    "qdrant-client>=1.12.2,<2.0.0",
+    "fastembed>=0.5.1,<1.0.0",
+    "rank-bm25>=0.2.2,<1.0.0",
+    "opentelemetry-api>=1.29.0,<2.0.0",
+    "opentelemetry-sdk>=1.29.0,<2.0.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.29.0,<2.0.0",
+    "tiktoken>=0.8.0,<1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.4,<9.0.0",
+    "pytest-asyncio>=0.25.0,<1.0.0",
+    "ruff>=0.8.6,<1.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nimbus_agent"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

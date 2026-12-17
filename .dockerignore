@@ -1,0 +1,10 @@
+.env
+.env.*
+*.secret
+.git
+.venv
+.fastembed_cache
+.pytest_cache
+.ruff_cache
+**/__pycache__
+reports

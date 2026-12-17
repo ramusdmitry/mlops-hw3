@@ -1,0 +1,38 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+.envrc
+*.secret
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Local caches & temp data
+.fastembed_cache/
+.cache/
+*.log
+.DS_Store
+.idea/
+.openidea/
+.vscode/
+*.swp
+*~
+
+# Generated duplicates of the summaries in the timestamped eval JSON files
+/reports/artifacts/eval/*_latest_summary.json

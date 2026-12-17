@@ -1,0 +1,5 @@
+# The experiment hashes are computed from the checked-out files.
+* text=auto eol=lf
+
+# Unified diffs prefix every context line with a space, including Makefile recipes.
+reports/artifacts/experiment-source.patch whitespace=-blank-at-eol,-space-before-tab
